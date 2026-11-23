@@ -1,0 +1,6 @@
+mx/edu/itch/eventoitch/clima/service/impl/ConsultaClimaServiceImplTest.class
+mx/edu/itch/eventoitch/clima/controller/ConsultaClimaControllerTest.class
+mx/edu/itch/eventoitch/clima/Configuraciones.class
+mx/edu/itch/eventoitch/clima/service/EvaluadorRiesgoTest.class
+mx/edu/itch/eventoitch/clima/client/RespuestaOpenMeteoTest.class
+mx/edu/itch/eventoitch/clima/MsClimaApplicationTests.class
