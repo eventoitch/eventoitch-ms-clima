@@ -1,20 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: mx.edu.itch.eventoitch.clima.controller.ConsultaClimaControllerTest
 -------------------------------------------------------------------------------
-Tests run: 6, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 20.22 s <<< FAILURE! -- in mx.edu.itch.eventoitch.clima.controller.ConsultaClimaControllerTest
-mx.edu.itch.eventoitch.clima.controller.ConsultaClimaControllerTest.organizadorConsultaYLaSegundaVezSeReutiliza -- Time elapsed: 2.226 s <<< FAILURE!
-java.lang.AssertionError: Status expected:<201> but was:<404>
-	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
-	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
-	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
-	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
-	at mx.edu.itch.eventoitch.clima.controller.ConsultaClimaControllerTest.organizadorConsultaYLaSegundaVezSeReutiliza(ConsultaClimaControllerTest.java:74)
-
-mx.edu.itch.eventoitch.clima.controller.ConsultaClimaControllerTest.proveedorCaidoResponde503ConFormatoComun -- Time elapsed: 0.950 s <<< FAILURE!
-java.lang.AssertionError: Status expected:<503> but was:<404>
-	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:62)
-	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:129)
-	at org.springframework.test.web.servlet.result.StatusResultMatchers.lambda$matcher$0(StatusResultMatchers.java:600)
-	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:212)
-	at mx.edu.itch.eventoitch.clima.controller.ConsultaClimaControllerTest.proveedorCaidoResponde503ConFormatoComun(ConsultaClimaControllerTest.java:109)
-
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.27 s -- in mx.edu.itch.eventoitch.clima.controller.ConsultaClimaControllerTest
