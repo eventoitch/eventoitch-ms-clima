@@ -36,8 +36,9 @@ public class ConsultaClimaController {
 
     /**
      * Pronóstico del horario del evento con su nivel de riesgo (escenario 3). Reutiliza una consulta reciente
-     * del mismo evento, horario y lugar para no llamar de más a la API externa. No cambia el estado del
-     * evento. Solo ORGANIZADOR y ADMINISTRADOR.
+     * del mismo evento, horario y lugar para no llamar de más a la API externa. Con riesgo marca el evento EN_RIESGO en
+     * ms-eventos (salvo que ya lo este o el organizador lo haya mantenido); nunca lo cancela. Solo
+     * ORGANIZADOR y ADMINISTRADOR.
      *
      * @param request evento, fecha, horario, si es al aire libre y, opcionalmente, latitud y longitud (sin
      *                ellas se usa la ubicación del ITCH)

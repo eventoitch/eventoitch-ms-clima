@@ -37,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -197,6 +198,47 @@ class ConsultaClimaServiceImplTest {
 
         assertThatThrownBy(() -> service.consultar(request(LocalTime.of(10, 0), LocalTime.of(11, 0), true)))
                 .isInstanceOf(ServicioNoDisponibleException.class);
+    }
+
+    @Test
+    void conRiesgoMarcaEnRiesgoAlEventoProgramado() {
+        when(proveedor.pronosticoPorHora(17.553, -99.504, MANANA, ZONA)).thenReturn(List.of(hora(10, 20, 90, 61, 5)));
+
+        service.consultar(request(LocalTime.of(10, 0), LocalTime.of(11, 0), true));
+
+        verify(eventosClient).marcarEnRiesgo(1L);
+    }
+
+    @Test
+    void sinRiesgoNoCambiaElEvento() {
+        when(proveedor.pronosticoPorHora(17.553, -99.504, MANANA, ZONA)).thenReturn(List.of(hora(10, 20, 10, 1, 5)));
+
+        service.consultar(request(LocalTime.of(10, 0), LocalTime.of(11, 0), true));
+
+        verify(eventosClient, never()).marcarEnRiesgo(anyLong());
+    }
+
+    @Test
+    void noVuelveAMarcarUnEventoEnRiesgoNiUnoQueElOrganizadorMantuvo() {
+        when(eventosClient.buscar(1L)).thenReturn(Optional.of(evento(true, "EN_RIESGO", 1)),
+                Optional.of(evento(true, "MANTENIDO", 1)));
+        when(proveedor.pronosticoPorHora(17.553, -99.504, MANANA, ZONA)).thenReturn(List.of(hora(10, 20, 90, 61, 5)));
+
+        service.consultar(request(LocalTime.of(10, 0), LocalTime.of(11, 0), true));
+        service.consultar(request(LocalTime.of(10, 0), LocalTime.of(11, 0), true));
+
+        verify(eventosClient, never()).marcarEnRiesgo(anyLong());
+    }
+
+    @Test
+    void siNoSePuedeMarcarElEventoLaConsultaSeConserva() {
+        when(proveedor.pronosticoPorHora(17.553, -99.504, MANANA, ZONA)).thenReturn(List.of(hora(10, 20, 90, 61, 5)));
+        doThrow(mock(FeignException.class)).when(eventosClient).marcarEnRiesgo(1L);
+
+        ResultadoConsulta resultado = service.consultar(request(LocalTime.of(10, 0), LocalTime.of(11, 0), true));
+
+        assertThat(resultado.consulta().alertaRiesgo()).isTrue();
+        verify(repository).save(any(ConsultaClima.class));
     }
 
     private static EventoRemoto evento(boolean alAireLibre, String estado, int estatus) {

@@ -7,7 +7,8 @@ import org.springframework.data.domain.Pageable;
 
 /**
  * Consulta el pronóstico del horario de un evento y determina si hay riesgo meteorológico (escenario 3
- * del proyecto). Nunca cambia el estado del evento: eso lo decide el organizador en ms-eventos.
+ * del proyecto). Con riesgo pasa el evento a EN_RIESGO en ms-eventos; nunca lo cancela: la decision es del
+ * organizador (escenario 4).
  */
 public interface ConsultaClimaService {
 
