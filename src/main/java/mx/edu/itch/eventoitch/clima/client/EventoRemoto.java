@@ -11,6 +11,8 @@ import java.util.Set;
 public record EventoRemoto(Long idEvento, Boolean esAlAireLibre, String estado, Integer estatus) {
 
     private static final Set<String> ESTADOS_CERRADOS = Set.of("CANCELADO", "FINALIZADO");
+    /** EN_RIESGO ya espera la decision del organizador; MANTENIDO es su decision de seguir pese al riesgo. */
+    private static final Set<String> ESTADOS_SIN_MARCAR = Set.of("EN_RIESGO", "MANTENIDO");
     private static final int ESTATUS_ACTIVO = 1;
 
     public boolean estaDadoDeBaja() {
@@ -19,5 +21,10 @@ public record EventoRemoto(Long idEvento, Boolean esAlAireLibre, String estado, 
 
     public boolean estaCerrado() {
         return ESTADOS_CERRADOS.contains(estado);
+    }
+
+    /** Si una alerta de clima debe pasarlo a EN_RIESGO: no si ya lo esta o si el organizador decidio mantenerlo. */
+    public boolean admiteMarcarEnRiesgo() {
+        return !ESTADOS_SIN_MARCAR.contains(estado);
     }
 }

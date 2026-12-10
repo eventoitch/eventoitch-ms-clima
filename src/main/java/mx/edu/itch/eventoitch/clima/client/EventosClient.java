@@ -3,6 +3,7 @@ package mx.edu.itch.eventoitch.clima.client;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import java.util.Optional;
 
@@ -18,4 +19,11 @@ public interface EventosClient {
 
     @GetMapping("/{id}")
     Optional<EventoRemoto> buscar(@PathVariable Long id);
+
+    /**
+     * Escenario 3: pasa el evento a EN_RIESGO para que el organizador decida (escenario 4). ms-eventos lo
+     * permite solo a ORGANIZADOR y ADMINISTRADOR, igual que la consulta de clima.
+     */
+    @PutMapping("/{id}/en-riesgo")
+    void marcarEnRiesgo(@PathVariable Long id);
 }

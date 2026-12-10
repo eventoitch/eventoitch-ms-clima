@@ -18,6 +18,8 @@ import mx.edu.itch.eventoitch.clima.repository.ConsultaClimaRepository;
 import mx.edu.itch.eventoitch.clima.service.CondicionClimatica;
 import mx.edu.itch.eventoitch.clima.service.ConsultaClimaService;
 import mx.edu.itch.eventoitch.clima.service.EvaluadorRiesgo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,8 @@ import java.util.Optional;
 
 @Service
 public class ConsultaClimaServiceImpl implements ConsultaClimaService {
+
+    private static final Logger log = LoggerFactory.getLogger(ConsultaClimaServiceImpl.class);
 
     private final ConsultaClimaRepository repository;
     private final OpenMeteoClient proveedor;
@@ -59,19 +63,34 @@ public class ConsultaClimaServiceImpl implements ConsultaClimaService {
     @Transactional
     public ResultadoConsulta consultar(ConsultaClimaRequest request) {
         validarHorario(request);
-        validarEvento(request);
+        EventoRemoto evento = validarEvento(request);
         Ubicacion ubicacion = resolverUbicacion(request);
 
         List<ConsultaClima> recientes = repository.buscarRecientes(request.eventoId(), request.fecha(),
                 request.horaInicio(), request.horaFin(), ubicacion.latitud(), ubicacion.longitud(),
                 request.esAlAireLibre(), Instant.now(clock).minus(properties.cache().vigencia()));
-        if (!recientes.isEmpty()) {
-            return new ResultadoConsulta(mapper.toResponse(recientes.get(0)), false);
-        }
+        ResultadoConsulta resultado = recientes.isEmpty()
+                ? new ResultadoConsulta(mapper.toResponse(repository.save(
+                        construirConsulta(request, ubicacion, horasDelEvento(request, ubicacion)))), true)
+                : new ResultadoConsulta(mapper.toResponse(recientes.get(0)), false);
+        marcarEventoSiHayRiesgo(evento, resultado.consulta());
+        return resultado;
+    }
 
-        List<PronosticoHora> horas = horasDelEvento(request, ubicacion);
-        ConsultaClima consulta = construirConsulta(request, ubicacion, horas);
-        return new ResultadoConsulta(mapper.toResponse(repository.save(consulta)), true);
+    /**
+     * Escenario 3: con alerta, el evento pasa a EN_RIESGO en ms-eventos para que el organizador decida; el
+     * clima nunca lo cancela. Si ms-eventos falla, la consulta se conserva: el pronostico ya es valido y la
+     * alerta se ve en clima aunque el estado del evento no haya cambiado.
+     */
+    private void marcarEventoSiHayRiesgo(EventoRemoto evento, ConsultaClimaResponse consulta) {
+        if (!consulta.alertaRiesgo() || !evento.admiteMarcarEnRiesgo()) {
+            return;
+        }
+        try {
+            eventosClient.marcarEnRiesgo(evento.idEvento());
+        } catch (FeignException e) {
+            log.warn("No se pudo marcar EN_RIESGO el evento {}: {}", evento.idEvento(), e.getMessage());
+        }
     }
 
     @Override
@@ -111,9 +130,10 @@ public class ConsultaClimaServiceImpl implements ConsultaClimaService {
      *
      * @throws RecursoNoEncontradoException si el evento no existe o está dado de baja
      * @throws ConflictoException si el evento está cancelado o finalizado, o no coincide {@code esAlAireLibre}
+     * @return el evento, para decidir despues si se marca en riesgo
      * @throws ServicioNoDisponibleException si ms-eventos no responde
      */
-    private void validarEvento(ConsultaClimaRequest request) {
+    private EventoRemoto validarEvento(ConsultaClimaRequest request) {
         EventoRemoto evento = buscarEvento(request.eventoId())
                 .filter(e -> !e.estaDadoDeBaja())
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el evento con id " + request.eventoId()));
@@ -125,6 +145,7 @@ public class ConsultaClimaServiceImpl implements ConsultaClimaService {
             throw new ConflictoException("esAlAireLibre no coincide con el evento " + request.eventoId()
                     + " (en ms-eventos es " + evento.esAlAireLibre() + ")");
         }
+        return evento;
     }
 
     private Optional<EventoRemoto> buscarEvento(Long eventoId) {
